@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>词语复习</title>
+  <!-- 引入Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入Font Awesome图标 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- 自定义Tailwind配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            lavender: {
+              50: '#f9f6ff',
+              100: '#f3efff',
+              200: '#e9dfff',
+              300: '#d9c3ff',
+              400: '#c29dff',
+              500: '#a875f5', // 主色调薰衣草紫
+              600: '#9356e8',
+              700: '#7a3fc5',
+              800: '#6835a2',
+              900: '#582e83',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      }
+    }
+  </script>
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .card-flip {
+        transform: rotateY(180deg);
+      }
+      .preserve-3d {
+        transform-style: preserve-3d;
+      }
+      .backface-hidden {
+        backface-visibility: hidden;
+      }
+      .handwriting-canvas {
+        border: 2px solid #d9c3ff;
+        border-radius: 8px;
+        cursor: crosshair;
+      }
+      .btn-active {
+        background-color: #9356e8;
+        color: white;
+      }
+    }
+  </style>
+</head>
+<body class="bg-lavender-50 min-h-screen font-sans text-gray-800">
+  <!-- 头部标题 -->
+  <header class="py-6 px-4 sm:px-6 lg:px-8 bg-white shadow-sm">
+    <div class="max-w-6xl mx-auto text-center">
+      <h1 class="text-[clamp(2rem,5vw,3rem)] font-bold text-lavender-700">词语复习</h1>
+    </div>
+  </header>
+
+  <!-- 功能导航栏 -->
+  <nav class="sticky top-0 z-50 bg-lavender-500 shadow-md py-3">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap justify-center gap-2 sm:gap-4">
+        <button class="func-btn btn-active px-4 py-2 rounded-lg font-medium text-sm sm:text-base transition-all hover:bg-lavender-600" data-target="theme-manage">主题管理</button>
+        <button class="func-btn px-4 py-2 rounded-lg font-medium text-sm sm:text-base transition-all hover:bg-lavender-600" data-target="word-manage">词语管理</button>
+        <button class="func-btn px-4 py-2 rounded-lg font-medium text-sm sm:text-base transition-all hover:bg-lavender-600" data-target="flashcard-learn">闪卡学习</button>
+        <button class="func-btn px-4 py-2 rounded-lg font-medium text-sm sm:text-base transition-all hover:bg-lavender-600" data-target="dictation-review">听写复习</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 主内容区 -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- 主题管理模块 -->
+    <section id="theme-manage" class="func-module active">
+      <div class="bg-white rounded-xl shadow-md p-6 sm:p-8">
+        <h2 class="text-2xl font-bold text-lavender-700 mb-6">主题管理</h2>
+        <div class="flex flex-col sm:flex-row gap-4 mb-6">
+          <input type="text" id="new-theme" placeholder="输入新主题名称（如：七年级上册）" class="flex-1 px-4 py-3 rounded-lg border-2 border-lavender-200 focus:outline-none focus:border-lavender-500 focus:ring-2 focus:ring-lavender-200">
+          <button id="add-theme" class="px-6 py-3 bg-lavender-500 text-white font-medium rounded-lg hover:bg-lavender-600 transition-all">添加主题</button>
+        </div>
+        <div class="theme-list space-y-3 mt-6">
+          <h3 class="text-lg font-semibold text-lavender-600">已添加主题</h3>
+          <div id="theme-container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 py-2">
+            <!-- 主题项由JS动态生成 -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 词语管理模块 -->
+    <section id="word-manage" class="func-module hidden">
+      <div class="bg-white rounded-xl shadow-md p-6 sm:p-8">
+        <h2 class="text-2xl font-bold text-lavender-700 mb-6">词语管理</h2>
+        <!-- 主题选择 -->
+        <div class="mb-6">
+          <label class="block text-lg font-medium mb-2 text-lavender-600">选择所属主题</label>
+          <select id="word-theme-select" class="w-full px-4 py-3 rounded-lg border-2 border-lavender-200 focus:outline-none focus:border-lavender-500 focus:ring-2 focus:ring-lavender-200">
+            <option value="">请先选择主题</option>
+            <!-- 主题选项由JS动态生成 -->
+          </select>
+        </div>
+        <!-- 批量添加词语 -->
+        <div class="mb-6">
+          <label class="block text-lg font-medium mb-2 text-lavender-600">批量添加词语（格式：中文/拼音/英文，每行一个）</label>
+          <textarea id="batch-words" placeholder="示例：
+美丽/měi lì/beautiful
+学校/xué xiào/school" class="w-full h-32 px-4 py-3 rounded-lg border-2 border-lavender-200 focus:outline-none focus:border-lavender-500 focus:ring-2 focus:ring-lavender-200 resize-none"></textarea>
+          <p class="text-sm text-gray-500 mt-2">提示：用「/」分隔中文、拼音、英文，每行输入一个词语</p>
+        </div>
+        <button id="add-batch-words" class="px-6 py-3 bg-lavender-500 text-white font-medium rounded-lg hover:bg-lavender-600 transition-all mb-8">批量添加</button>
+        <!-- 词语列表 -->
+        <div class="word-list mt-8">
+          <h3 class="text-lg font-semibold text-lavender-600 mb-3">当前主题词语列表</h3>
+          <div id="word-container" class="space-y-2 py-2">
+            <!-- 词语项由JS动态生成 -->
+            <p class="text-gray-500 italic">请先选择主题并添加词语</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 闪卡学习模块 -->
+    <section id="flashcard-learn" class="func-module hidden">
+      <div class="bg-white rounded-xl shadow-md p-6 sm:p-8">
+        <h2 class="text-2xl font-bold text-lavender-700 mb-6">闪卡学习</h2>
+        <!-- 主题选择 -->
+        <div class="mb-8">
+          <label class="block text-lg font-medium mb-2 text-lavender-600">选择学习主题</label>
+          <select id="flashcard-theme-select" class="w-full px-4 py-3 rounded-lg border-2 border-lavender-200 focus:outline-none focus:border-lavender-500 focus:ring-2 focus:ring-lavender-200">
+            <option value="">请先选择主题</option>
+            <!-- 主题选项由JS动态生成 -->
+          </select>
+        </div>
+        <!-- 闪卡容器 -->
+        <div class="flex flex-col items-center justify-center mb-8">
+          <div id="flashcard-container" class="w-full max-w-md h-64 sm:h-72 preserve-3d relative cursor-pointer mb-6 hidden">
+            <!-- 闪卡正面（中文） -->
+            <div class="flashcard-front absolute w-full h-full backface-hidden bg-lavender-100 border-2 border-lavender-300 rounded-xl flex items-center justify-center p-6 text-center">
+              <span id="flashcard-cn" class="text-[clamp(1.5rem,4vw,2.5rem)] font-bold text-lavender-800">中文</span>
+            </div>
+            <!-- 闪卡背面（拼音+英文） -->
+            <div class="flashcard-back absolute w-full h-full backface-hidden bg-white border-2 border-lavender-300 rounded-xl flex flex-col items-center justify-center p-6 text-center card-flip">
+              <span id="flashcard-pinyin" class="text-[clamp(1.2rem,3vw,2rem)] text-lavender-700 font-medium mb-4">拼音</span>
+              <span id="flashcard-en" class="text-[clamp(1rem,2vw,1.5rem)] text-gray-700">英文翻译</span>
+            </div>
+          </div>
+          <p id="flashcard-tip" class="text-gray-500 italic">请先选择包含词语的主题</p>
+          <!-- 闪卡导航按钮 -->
+          <div class="flex gap-4 mt-6 hidden" id="flashcard-btns">
+            <button id="prev-flashcard" class="px-6 py-2 bg-lavender-200 rounded-lg hover:bg-lavender-300 transition-all">
+              <i class="fas fa-chevron-left mr-2"></i>上一个
+            </button>
+            <button id="next-flashcard" class="px-6 py-2 bg-lavender-500 text-white rounded-lg hover:bg-lavender-600 transition-all">
+              下一个<i class="fas fa-chevron-right ml-2"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 听写复习模块 -->
+    <section id="dictation-review" class="func-module hidden">
+      <div class="bg-white rounded-xl shadow-md p-6 sm:p-8">
+        <h2 class="text-2xl font-bold text-lavender-700 mb-6">听写复习</h2>
+        <!-- 主题选择 -->
+        <div class="mb-8">
+          <label class="block text-lg font-medium mb-2 text-lavender-600">选择听写主题</label>
+          <select id="dictation-theme-select" class="w-full px-4 py-3 rounded-lg border-2 border-lavender-200 focus:outline-none focus:border-lavender-500 focus:ring-2 focus:ring-lavender-200">
+            <option value="">请先选择主题</option>
+            <!-- 主题选项由JS动态生成 -->
+          </select>
+        </div>
+        <!-- 听写区域 -->
+        <div class="flex flex-col items-center justify-center mb-8">
+          <!-- 朗读按钮 -->
+          <button id="read-word" class="px-6 py-3 bg-lavender-500 text-white font-medium rounded-lg hover:bg-lavender-600 transition-all mb-6 hidden">
+            <i class="fas fa-volume-up mr-2"></i>朗读词语
+          </button>
+          <p id="dictation-tip" class="text-gray-500 italic">请先选择包含词语的主题</p>
+          <!-- 手写输入框（Canvas 8cm*5cm，按屏幕DPI适配） -->
+          <div class="mb-6 hidden" id="canvas-container">
+            <canvas id="handwriting-canvas" class="handwriting-canvas" width="300" height="187.5"></canvas>
+            <div class="flex gap-2 mt-3 justify-center">
+              <button id="clear-canvas" class="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300 transition-all text-sm">清空</button>
+            </div>
+          </div>
+          <!-- 检查按钮 -->
+          <button id="check-word" class="px-6 py-3 bg-lavender-500 text-white font-medium rounded-lg hover:bg-lavender-600 transition-all mb-6 hidden">
+            <i class="fas fa-check mr-2"></i>检查答案
+          </button>
+          <!-- 正确答案显示 -->
+          <div id="correct-answer" class="mt-4 text-center hidden">
+            <p class="text-lg font-medium text-gray-700">正确答案：</p>
+            <p id="answer-text" class="text-2xl font-bold text-lavender-700 mt-2"></p>
+          </div>
+          <!-- 下一个听写按钮 -->
+          <button id="next-dictation" class="px-6 py-3 bg-lavender-200 rounded-lg hover:bg-lavender-300 transition-all hidden">
+            <i class="fas fa-redo mr-2"></i>下一个听写
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="bg-white shadow-inner py-4 mt-8">
+    <div class="max-w-6xl mx-auto px-4 text-center text-gray-500 text-sm">
+      <p>词语复习工具 © 2026 适配Mac/Pad/Phone全平台</p>
+    </div>
+  </footer>
+
+  <script>
+    // 本地存储工具类
+    const Storage = {
+      get(key) {
+        const data = localStorage.getItem(key);
+        return data ? JSON.parse(data) : [];
+      },
+      set(key, data) {
+        localStorage.setItem(key, JSON.stringify(data));
+      }
+    };
+
+    // 全局变量
+    let themes = Storage.get('wordThemes'); // 主题列表：[{id, name}]
+    let words = Storage.get('wordList');     // 词语列表：[{id, themeId, cn, pinyin, en}]
+    let currentFlashcards = [];             // 当前闪卡列表
+    let currentFlashcardIndex = 0;          // 当前闪卡索引
+    let currentDictationWords = [];         // 当前听写词语列表
+    let currentDictationIndex = 0;          // 当前听写索引
+    let isDrawing = false;                  // 手写绘制状态
+    let canvasCtx = null;                   // Canvas上下文
+
+    // 页面加载完成后初始化
+    document.addEventListener('DOMContentLoaded', () => {
+      initFuncButtons(); // 初始化功能按钮切换
+      renderThemes();    // 渲染所有主题选择器
+      initThemeManage(); // 初始化主题管理
+      initWordManage();  // 初始化词语管理
+      initFlashcard();   // 初始化闪卡学习
+      initDictation();   // 初始化听写复习
+      initCanvas();      // 初始化手写Canvas
+    });
+
+    // 1. 初始化功能按钮切换（四大模块）
+    function initFuncButtons() {
+      const funcBtns = document.querySelectorAll('.func-btn');
+      const funcModules = document.querySelectorAll('.func-module');
+      
+      funcBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          // 切换按钮样式
+          funcBtns.forEach(b => b.classList.remove('btn-active'));
+          btn.classList.add('btn-active');
+          // 切换模块显示
+          const target = btn.dataset.target;
+          funcModules.forEach(module => {
+            module.classList.add('hidden');
+            module.classList.remove('active');
+          });
+          document.getElementById(target).classList.remove('hidden');
+          document.getElementById(target).classList.add('active');
+          // 切换模块时重新渲染数据
+          if (target === 'word-manage') renderWordList();
+          if (target === 'flashcard-learn') renderFlashcardThemes();
+          if (target === 'dictation-review') renderDictationThemes();
+        });
+      });
+    }
+
+    // 2. 主题相关通用方法
+    // 渲染所有主题选择器（词语/闪卡/听写）
+    function renderThemes() {
+      renderWordThemes();
+      renderFlashcardThemes();
+      renderDictationThemes();
+      renderThemeContainer();
+    }
+    // 渲染词语管理的主题选择器
+    function renderWordThemes() {
+      const select = document.getElementById('word-theme-select');
+      renderThemeSelect(select);
+    }
+    // 渲染闪卡学习的主题选择器
+    function renderFlashcardThemes() {
+      const select = document.getElementById('flashcard-theme-select');
+      renderThemeSelect(select);
+    }
+    // 渲染听写复习的主题选择器
+    function renderDictationThemes() {
+      const select = document.getElementById('dictation-theme-select');
+      renderThemeSelect(select);
+    }
+    // 渲染主题选择器通用方法
+    function renderThemeSelect(select) {
+      select.innerHTML = '<option value="">请先选择主题</option>';
+      themes.forEach(theme => {
+        const option = document.createElement('option');
+        option.value = theme.id;
+        option.textContent = theme.name;
+        select.appendChild(option);
+      });
+    }
+    // 渲染主题管理的主题列表
+    function renderThemeContainer() {
+      const container = document.getElementById('theme-container');
+      container.innerHTML = '';
+      if (themes.length === 0) {
+        container.innerHTML = '<p class="col-span-full text-gray-500 italic p-4 bg-lavender-50 rounded-lg">暂无主题，点击上方添加吧～</p>';
+        return;
+      }
+      themes.forEach(theme => {
+        const themeItem = document.createElement('div');
+        themeItem.className = 'bg-lavender-100 rounded-lg p-4 flex justify-between items-center';
+        themeItem.innerHTML = `
+          <span class="font-medium">${theme.name}</span>
+          <button class="delete-theme text-red-500 hover:text-red-700 transition-all" data-id="${theme.id}">
+            <i class="fas fa-trash-alt"></i>
+          </button>
+        `;
+        container.appendChild(themeItem);
+      });
+      // 绑定主题删除事件
+      document.querySelectorAll('.delete-theme').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const themeId = parseInt(e.currentTarget.dataset.id);
+          if (confirm('确定删除该主题吗？该主题下的所有词语也会被删除！')) {
+            // 删除主题和对应词语
+            themes = themes.filter(t => t.id !== themeId);
+            words = words.filter(w => w.themeId !== themeId);
+            // 保存到本地存储
+            Storage.set('wordThemes', themes);
+            Storage.set('wordList', words);
+            // 重新渲染
+            renderThemes();
+            renderWordList();
+          }
+        });
+      });
+    }
+
+    // 3. 初始化主题管理
+    function initThemeManage() {
+      const newThemeInput = document.getElementById('new-theme');
+      const addThemeBtn = document.getElementById('add-theme');
+      
+      addThemeBtn.addEventListener('click', () => {
+        const themeName = newThemeInput.value.trim();
+        if (!themeName) {
+          alert('请输入主题名称！');
+          return;
+        }
+        if (themes.some(t => t.name === themeName)) {
+          alert('该主题已存在，请勿重复添加！');
+          return;
+        }
+        // 添加新主题
+        const newTheme = {
+          id: Date.now(), // 用时间戳作为唯一ID
+          name: themeName
+        };
+        themes.push(newTheme);
+        Storage.set('wordThemes', themes);
+        // 重置输入框并重新渲染
+        newThemeInput.value = '';
+        renderThemes();
+      });
+    }
+
+    // 4. 初始化词语管理
+    function initWordManage() {
+      const wordThemeSelect = document.getElementById('word-theme-select');
+      const batchWordsText = document.getElementById('batch-words');
+      const addBatchWordsBtn = document.getElementById('add-batch-words');
+      
+      // 主题选择变化时渲染对应词语
+      wordThemeSelect.addEventListener('change', renderWordList);
+      
+      // 批量添加词语
+      addBatchWordsBtn.addEventListener('click', () => {
+        const themeId = parseInt(wordThemeSelect.value);
+        if (!themeId) {
+          alert('请先选择所属主题！');
+          return;
+        }
+        const text = batchWordsText.value.trim();
+        if (!text) {
+          alert('请输入词语内容！');
+          return;
+        }
+        // 按行分割处理
+        const lines = text.split('\n').filter(line => line.trim() !== '');
+        let successCount = 0;
+        lines.forEach(line => {
+          const parts = line.split('/').map(p => p.trim());
+          // 验证格式：中文/拼音/英文 三部分
+          if (parts.length !== 3 || parts.some(p => p === '')) {
+            alert(`行「${line}」格式错误，请按「中文/拼音/英文」填写！`);
+            return;
+          }
+          // 检查是否已存在相同词语
+          if (words.some(w => w.themeId === themeId && w.cn === parts[0])) {
+            alert(`词语「${parts[0]}」已存在，无需重复添加！`);
+            return;
+          }
+          // 添加词语
+          const newWord = {
+            id: Date.now(),
+            themeId,
+            cn: parts[0],
+            pinyin: parts[1],
+            en: parts[2]
+          };
+          words.push(newWord);
+          successCount++;
+        });
+        // 保存并更新
+        if (successCount > 0) {
+          Storage.set('wordList', words);
+          batchWordsText.value = '';
+          renderWordList();
+          alert(`成功添加${successCount}个词语！`);
+        }
+      });
+    }
+    // 渲染当前主题的词语列表
+    function renderWordList() {
+      const themeId = parseInt(document.getElementById('word-theme-select').value);
+      const container = document.getElementById('word-container');
+      container.innerHTML = '';
+      
+      if (!themeId) {
+        container.innerHTML = '<p class="text-gray-500 italic">请先选择主题</p>';
+        return;
+      }
+      // 获取当前主题的词语
+      const currentWords = words.filter(w => w.themeId === themeId);
+      if (currentWords.length === 0) {
+        container.innerHTML = '<p class="text-gray-500 italic">该主题暂无词语，点击上方批量添加吧～</p>';
+        return;
+      }
+      // 渲染词语项
+      currentWords.forEach(word => {
+        const wordItem = document.createElement('div');
+        wordItem.className = 'bg-lavender-50 rounded-lg p-4 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2';
+        wordItem.innerHTML = `
+          <div>
+            <span class="font-bold text-lg text-lavender-800">${word.cn}</span>
+            <span class="ml-2 text-lavender-600">${word.pinyin}</span>
+            <p class="text-sm text-gray-600 mt-1">${word.en}</p>
+          </div>
+          <button class="delete-word text-red-500 hover:text-red-700 transition-all self-start sm:self-center" data-id="${word.id}">
+            <i class="fas fa-trash-alt"></i> 删除
+          </button>
+        `;
+        container.appendChild(wordItem);
+      });
+      // 绑定词语删除事件
+      document.querySelectorAll('.delete-word').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const wordId = parseInt(e.currentTarget.dataset.id);
+          if (confirm('确定删除该词语吗？')) {
+            words = words.filter(w => w.id !== wordId);
+            Storage.set('wordList', words);
+            renderWordList();
+          }
+        });
+      });
+    }
+
+    // 5. 初始化闪卡学习
+    function initFlashcard() {
+      const flashcardThemeSelect = document.getElementById('flashcard-theme-select');
+      const flashcardContainer = document.getElementById('flashcard-container');
+      const flashcardTip = document.getElementById('flashcard-tip');
+      const flashcardBtns = document.getElementById('flashcard-btns');
+      const prevBtn = document.getElementById('prev-flashcard');
+      const nextBtn = document.getElementById('next-flashcard');
+      
+      // 主题选择变化时加载闪卡
+      flashcardThemeSelect.addEventListener('change', () => {
+        const themeId = parseInt(flashcardThemeSelect.value);
+        if (!themeId) {
+          flashcardContainer.classList.add('hidden');
+          flashcardBtns.classList.add('hidden');
+          flashcardTip.textContent = '请先选择主题';
+          return;
+        }
+        // 获取当前主题的词语并随机排序
+        currentFlashcards = words.filter(w => w.themeId === themeId);
+        if (currentFlashcards.length === 0) {
+          flashcardContainer.classList.add('hidden');
+          flashcardBtns.classList.add('hidden');
+          flashcardTip.textContent = '该主题暂无词语，请先添加';
+          return;
+        }
+        // 随机打乱
+        currentFlashcards = shuffleArray(currentFlashcards);
+        currentFlashcardIndex = 0;
+        // 显示闪卡
+        flashcardContainer.classList.remove('hidden');
+        flashcardBtns.classList.remove('hidden');
+        flashcardTip.classList.add('hidden');
+        renderCurrentFlashcard();
+      });
+      
+      // 点击闪卡翻面
+      flashcardContainer.addEventListener('click', () => {
+        flashcardContainer.classList.toggle('card-flip');
+      });
+      
+      // 上一个闪卡
+      prevBtn.addEventListener('click', () => {
+        if (currentFlashcardIndex > 0) {
+          currentFlashcardIndex--;
+          renderCurrentFlashcard();
+          // 重置为正面
+          flashcardContainer.classList.remove('card-flip');
+        } else {
+          alert('已经是第一个闪卡啦！');
+        }
+      });
+      
+      // 下一个闪卡
+      nextBtn.addEventListener('click', () => {
+        if (currentFlashcardIndex < currentFlashcards.length - 1) {
+          currentFlashcardIndex++;
+          renderCurrentFlashcard();
+          // 重置为正面
+          flashcardContainer.classList.remove('card-flip');
+        } else {
+          alert('已经是最后一个闪卡啦！');
+        }
+      });
+    }
+    // 渲染当前闪卡内容
+    function renderCurrentFlashcard() {
+      const currentWord = currentFlashcards[currentFlashcardIndex];
+      document.getElementById('flashcard-cn').textContent = currentWord.cn;
+      document.getElementById('flashcard-pinyin').textContent = currentWord.pinyin;
+      document.getElementById('flashcard-en').textContent = currentWord.en;
+    }
+
+    // 6. 初始化听写复习
+    function initDictation() {
+      const dictationThemeSelect = document.getElementById('dictation-theme-select');
+      const readWordBtn = document.getElementById('read-word');
+      const checkWordBtn = document.getElementById('check-word');
+      const clearCanvasBtn = document.getElementById('clear-canvas');
+      const nextDictationBtn = document.getElementById('next-dictation');
+      const dictationTip = document.getElementById('dictation-tip');
+      const canvasContainer = document.getElementById('canvas-container');
+      const correctAnswer = document.getElementById('correct-answer');
+      
+      // 主题选择变化时加载听写词语
+      dictationThemeSelect.addEventListener('change', () => {
+        const themeId = parseInt(dictationThemeSelect.value);
+        if (!themeId) {
+          hideDictationElements();
+          dictationTip.textContent = '请先选择主题';
+          return;
+        }
+        // 获取当前主题的词语并随机排序
+        currentDictationWords = words.filter(w => w.themeId === themeId);
+        if (currentDictationWords.length === 0) {
+          hideDictationElements();
+          dictationTip.textContent = '该主题暂无词语，请先添加';
+          return;
+        }
+        // 初始化听写
+        currentDictationWords = shuffleArray(currentDictationWords);
+        currentDictationIndex = 0;
+        // 显示听写元素
+        readWordBtn.classList.remove('hidden');
+        canvasContainer.classList.remove('hidden');
+        checkWordBtn.classList.remove('hidden');
+        dictationTip.classList.add('hidden');
+        correctAnswer.classList.add('hidden');
+        nextDictationBtn.classList.add('hidden');
+        // 清空画布
+        clearCanvas();
+      });
+      
+      // 朗读词语（Web Speech API）
+      readWordBtn.addEventListener('click', () => {
+        const currentWord = currentDictationWords[currentDictationIndex];
+        const utterance = new SpeechSynthesisUtterance(currentWord.cn);
+        utterance.lang = 'zh-CN'; // 设置中文朗读
+        utterance.volume = 1;     // 音量
+        utterance.rate = 0.9;     // 语速
+        window.speechSynthesis.speak(utterance);
+      });
+      
+      // 检查答案
+      checkWordBtn.addEventListener('click', () => {
+        const currentWord = currentDictationWords[currentDictationIndex];
+        document.getElementById('answer-text').textContent = currentWord.cn;
+        correctAnswer.classList.remove('hidden');
+        nextDictationBtn.classList.remove('hidden');
+        checkWordBtn.classList.add('hidden');
+      });
+      
+      // 下一个听写
+      nextDictationBtn.addEventListener('click', () => {
+        if (currentDictationIndex < currentDictationWords.length - 1) {
+          currentDictationIndex++;
+          clearCanvas();
+          correctAnswer.classList.add('hidden');
+          nextDictationBtn.classList.add('hidden');
+          checkWordBtn.classList.remove('hidden');
+        } else {
+          alert('本次听写已完成！点击主题选择可重新开始');
+          hideDictationElements();
+          dictationTip.textContent = '听写完成，可重新选择主题开始';
+          dictationTip.classList.remove('hidden');
+        }
+      });
+      
+      // 清空画布
+      clearCanvasBtn.addEventListener('click', clearCanvas);
+      
+      // 隐藏听写相关元素
+      function hideDictationElements() {
+        readWordBtn.classList.add('hidden');
+        canvasContainer.classList.add('hidden');
+        checkWordBtn.classList.add('hidden');
+        correctAnswer.classList.add('hidden');
+        nextDictationBtn.classList.add('hidden');
+      }
+    }
+
+    // 7. 初始化手写Canvas（8cm*5cm，按屏幕像素比适配）
+    function initCanvas() {
+      const canvas = document.getElementById('handwriting-canvas');
+      canvasCtx = canvas.getContext('2d');
+      
+      // 8cm = 300px，5cm = 187.5px（标准屏幕DPI），适配Retina屏
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = 300 * dpr;
+      canvas.height = 187.5 * dpr;
+      canvas.style.width = '300px';
+      canvas.style.height = '187.5px';
+      canvasCtx.scale(dpr, dpr);
+      
+      // 设置画笔样式：粗笔迹、精准显示
+      canvasCtx.lineWidth = 8; // 笔迹粗细
+      canvasCtx.lineCap = 'round'; // 圆润笔触
+      canvasCtx.lineJoin = 'round'; // 圆润连接
+      canvasCtx.strokeStyle = '#582e83'; // 深薰衣草紫
+      
+      // 鼠标/触摸事件绑定（适配PC/平板/手机）
+      // 开始绘制
+      canvas.addEventListener('mousedown', startDraw);
+      canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault(); // 阻止默认滚动
+        startDraw(e.touches[0]);
+      });
+      // 绘制中
+      canvas.addEventListener('mousemove', draw);
+      canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        draw(e.touches[0]);
+      });
+      // 结束绘制
+      canvas.addEventListener('mouseup', endDraw);
+      canvas.addEventListener('mouseleave', endDraw);
+      canvas.addEventListener('touchend', endDraw);
+      canvas.addEventListener('touchcancel', endDraw);
+      
+      // 开始绘制
+      function startDraw(e) {
+        isDrawing = true;
+        const { x, y } = getCanvasPos(e);
+        canvasCtx.beginPath();
+        canvasCtx.moveTo(x, y);
+      }
+      // 绘制中（追逐笔迹、精准显示）
+      function draw(e) {
+        if (!isDrawing) return;
+        const { x, y } = getCanvasPos(e);
+        canvasCtx.lineTo(x, y);
+        canvasCtx.stroke();
+      }
+      // 结束绘制
+      function endDraw() {
+        isDrawing = false;
+        canvasCtx.closePath();
+      }
+      // 获取鼠标/触摸在Canvas内的坐标
+      function getCanvasPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top
+        };
+      }
+    }
+    // 清空画布
+    function clearCanvas() {
+      if (!canvasCtx) return;
+      const canvas = document.getElementById('handwriting-canvas');
+      canvasCtx.clearRect(0, 0, canvas.width / window.devicePixelRatio, canvas.height / window.devicePixelRatio);
+    }
+
+    // 工具函数：数组随机打乱（Fisher-Yates洗牌算法）
+    function shuffleArray(arr) {
+      const newArr = [...arr];
+      for (let i = newArr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [newArr[i], newArr[j]] = [newArr[j], newArr[i]];
+      }
+      return newArr;
+    }
+  </script>
+</body>
+</html>
